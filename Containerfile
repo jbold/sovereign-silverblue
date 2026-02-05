@@ -30,6 +30,7 @@ COPY etc/systemd/resolved.conf.d/00-dns-hardening.conf /etc/systemd/resolved.con
 # ============================================
 
 COPY usr/local/bin/myconmon /usr/local/bin/
+COPY etc/myconmon/goss.yaml /etc/myconmon/goss.yaml
 RUN chmod +x /usr/local/bin/myconmon
 
 # ============================================

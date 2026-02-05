@@ -1,0 +1,23 @@
+# Sovereign Silverblue - Default Drift Tests
+# Customize at /etc/myconmon/goss.yaml
+
+file:
+  /etc/NetworkManager/conf.d/00-zero-trust.conf:
+    exists: true
+  /etc/sysctl.d/99-security-hardening.conf:
+    exists: true
+  /etc/systemd/resolved.conf.d/00-dns-hardening.conf:
+    exists: true
+  /usr/local/bin/myconmon:
+    exists: true
+    mode: "0755"
+
+command:
+  sysctl net.ipv4.conf.all.log_martians:
+    exit-status: 0
+    stdout:
+      - "= 1"
+  resolvectl status:
+    exit-status: 0
+    stdout:
+      - "/DNSOverTLS/"
