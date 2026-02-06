@@ -82,8 +82,10 @@ cmd_check() {
     output=$(goss -g "$GOSS_FILE" validate --format json 2>&1) || exit_code=$?
     
     # Parse results
-    local total=$(echo "$output" | jq -r '.summary."test-count" // 0')
-    local failed=$(echo "$output" | jq -r '.summary."failed-count" // 0')
+    local total
+    total=$(echo "$output" | jq -r '.summary."test-count" // 0')
+    local failed
+    failed=$(echo "$output" | jq -r '.summary."failed-count" // 0')
     local passed=$((total - failed))
     
     # Log the check
@@ -96,8 +98,10 @@ cmd_check() {
         echo -e "${RED}✗ $failed of $total tests failed${NC}"
         
         # Default RPN for drift failures: S=8, O=5, D=5 (config drift is serious but detectable)
-        local rpn=$(calculate_rpn 8 5 5)
-        local phase=$(phase_from_rpn "$rpn")
+        local rpn
+        rpn=$(calculate_rpn 8 5 5)
+        local phase
+        phase=$(phase_from_rpn "$rpn")
         
         echo -e "  RPN: $rpn → Phase: $phase"
         

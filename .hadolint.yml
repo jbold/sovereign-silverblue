@@ -1,0 +1,10 @@
+---
+# Hadolint configuration for Sovereign Silverblue
+# https://github.com/hadolint/hadolint
+
+ignored:
+  # We use COPY for config files, not ADD -- but rpm-ostree triggers DL3059
+  - DL3059  # Multiple consecutive RUN -- not applicable (we barely use RUN)
+
+trustedRegistries:
+  - quay.io

@@ -13,6 +13,9 @@ sovereign-silverblue/
 ├── Containerfile                              # OCI image definition (4 layers)
 ├── README.md                                  # User-facing docs
 ├── FOOLSCAP.md                                # Product spec / one-pager
+├── test.sh                                    # Lint & test runner
+├── .yamllint.yml                              # yamllint configuration
+├── .hadolint.yml                              # hadolint configuration
 ├── etc/                                       # Config files copied into the image
 │   ├── sysctl.d/
 │   │   ├── 99-security-hardening.conf         # Kernel security sysctls
@@ -25,6 +28,9 @@ sovereign-silverblue/
 │   │   └── 00-dns-hardening.conf              # DNS-over-TLS, DNSSEC, Cloudflare+Quad9
 │   └── myconmon/
 │       └── goss.yaml                          # Drift detection test definitions
+├── tests/                                     # Test suite
+│   ├── test_myconmon.sh                       # Unit tests for myconmon functions
+│   └── test_configs.sh                        # Config structure & content validation
 └── usr/
     └── local/bin/
         └── myconmon                           # Bash script: drift detection + RPN alerting
@@ -33,8 +39,18 @@ sovereign-silverblue/
 ## Build and Test
 
 ```bash
-# Build the image
-podman build -t sovereign-silverblue .
+# Run all linters + tests (the primary check command)
+./test.sh
+
+# Run linters only (shellcheck, yamllint, hadolint)
+./test.sh lint
+
+# Run tests only (myconmon unit tests, config validation)
+./test.sh test
+
+# Build the container image
+./test.sh build
+# or: podman build -t sovereign-silverblue .
 
 # Smoke test
 podman run -it sovereign-silverblue cat /etc/os-release
@@ -46,6 +62,25 @@ podman run -it sovereign-silverblue myconmon check
 Base image: `quay.io/fedora/fedora-silverblue:43`
 
 Target registry: `quay.io/jbold/sovereign-silverblue`
+
+## Linting
+
+Three linters are configured with config files at the repo root:
+
+| Linter | Config | Targets |
+|--------|--------|---------|
+| [shellcheck](https://www.shellcheck.net/) | (defaults) | `usr/local/bin/myconmon`, `tests/*.sh`, `test.sh` |
+| [yamllint](https://yamllint.readthedocs.io/) | `.yamllint.yml` | `etc/myconmon/goss.yaml` |
+| [hadolint](https://github.com/hadolint/hadolint) | `.hadolint.yml` | `Containerfile` |
+
+Install linters: `pip install yamllint` and `npm install -g shellcheck`. Hadolint can be run natively or via `docker run hadolint/hadolint`.
+
+## Test Suite
+
+Tests live in `tests/` and are plain bash (no framework dependency):
+
+- **`tests/test_myconmon.sh`** -- Unit tests for myconmon's pure functions (`calculate_rpn`, `phase_from_rpn`), plus RPN-to-phase integration tests (19 assertions)
+- **`tests/test_configs.sh`** -- Validates that all expected config files exist, checks critical security settings are present in each config, verifies Containerfile layer structure, and confirms goss test coverage (32 assertions)
 
 ## Architecture: Four-Layer Containerfile
 
@@ -84,6 +119,8 @@ The Containerfile is organized into four distinct layers. When adding new harden
 - XDG Base Directory compliance for state files
 - Color output with defined constants (`RED`, `GREEN`, `YELLOW`, `NC`)
 - Provide `usage()` function with `-h`/`--help` support
+- Avoid `(( var++ ))` under `set -e` (returns exit 1 when var is 0); use `var=$(( var + 1 ))` instead
+- Declare and assign `local` variables separately to avoid masking return values (shellcheck SC2155)
 
 ### Configuration files
 - **Numbering prefix:** `00-` (high priority/early load), `40-` (mid), `99-` (late/override)
@@ -121,6 +158,8 @@ No external language runtimes, package managers, or libraries. Pure config + bas
 ## Things to Watch
 
 - No CI/CD pipeline yet -- builds and deploys are manual
-- No linting configured (no shellcheck, hadolint, or markdownlint)
 - Image not yet published to quay.io
 - Version is tracked in the Containerfile `LABEL` (`0.1.0`), update it when making release-worthy changes
+- Always run `./test.sh` before committing to catch lint errors and test regressions
+- When adding a new config file: add a goss test in `etc/myconmon/goss.yaml` and an assertion in `tests/test_configs.sh`
+- When modifying myconmon: ensure `shellcheck usr/local/bin/myconmon` stays clean; add unit tests for new pure functions in `tests/test_myconmon.sh`

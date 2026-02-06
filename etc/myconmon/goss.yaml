@@ -1,5 +1,6 @@
 # Sovereign Silverblue - Default Drift Tests
 # Customize at /etc/myconmon/goss.yaml
+---
 
 file:
   /etc/NetworkManager/conf.d/00-zero-trust.conf:
